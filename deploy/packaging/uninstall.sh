@@ -76,13 +76,14 @@ remove_files() {
     case "$OS" in
         linux|macos)
             # Binaries
-            for bin in thyron-control thyron-relay thyron-stun thyron-daemon thyron thyron-desktop; do
+            for bin in thyron-control thyron-relay thyron-stun thyron-daemon thyron thyron-ui; do
                 sudo rm -f "/usr/local/bin/$bin"
             done
 
             # Service files
             sudo rm -f /lib/systemd/system/thyron-daemon.service
             sudo rm -f /Library/LaunchDaemons/com.thyron.daemon.plist
+            sudo rm -rf /opt/thyron /Applications/Thyron.app
 
             # Data (optional — keep on upgrade)
             if [ "$keep_config" = "false" ]; then

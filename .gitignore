@@ -45,6 +45,14 @@ $RECYCLE.BIN/
 /dist/
 /out/
 
+# ── Flutter ──
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+**/generated_plugin_registrant.dart
+**/ephemeral/
+
 # ── Docker ──
 docker-compose.override.yml
 

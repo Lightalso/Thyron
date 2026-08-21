@@ -15,7 +15,6 @@ import android.os.PowerManager
 import android.util.Log
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.net.DatagramSocket
 import kotlin.concurrent.thread
 
 /**
@@ -65,6 +64,13 @@ class ThyronVpnService : VpnService() {
         const val EXTRA_CONTROL_URL = "control_url"
         const val EXTRA_RELAY_SERVER = "relay_server"
         const val EXTRA_HOSTNAME = "hostname"
+
+        @Volatile var currentState = "stopped"
+            private set
+        @Volatile var currentVirtualIp = ""
+            private set
+        @Volatile var currentHostname = ""
+            private set
     }
 
     private var tunFd: ParcelFileDescriptor? = null
@@ -114,18 +120,23 @@ class ThyronVpnService : VpnService() {
             return
         }
 
+        currentState = "starting"
+        currentHostname = hostname
+
         // Show foreground notification (required for VpnService)
         startForeground(NOTIFICATION_ID, buildNotification("Connecting..."))
 
         // Initialize Rust engine via JNI
         val initOk = RustBridge.init(controlUrl, relayServer, hostname)
         if (!initOk) {
+            currentState = "error"
             Log.e(TAG, "Rust engine init failed")
             stopVpn()
             return
         }
 
         val virtualIp = RustBridge.getVirtualIP() ?: VPN_ADDRESS
+        currentVirtualIp = virtualIp
         Log.i(TAG, "Engine initialized, virtual IP: $virtualIp")
 
         // Build TUN interface
@@ -145,6 +156,7 @@ class ThyronVpnService : VpnService() {
         }
 
         running = true
+        currentState = "connected"
         updateNotification("Connected — $virtualIp")
 
         // Acquire partial wakelock to keep CPU awake for packet forwarding
@@ -169,6 +181,8 @@ class ThyronVpnService : VpnService() {
      */
     private fun stopVpn() {
         running = false
+        currentState = "stopped"
+        currentVirtualIp = ""
 
         unregisterNetworkCallback()
         releaseWakelock()
@@ -177,9 +191,6 @@ class ThyronVpnService : VpnService() {
 
         try { tunFd?.close() } catch (_: Exception) {}
         tunFd = null
-
-        try { relaySocket?.close() } catch (_: Exception) {}
-        relaySocket = null
 
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

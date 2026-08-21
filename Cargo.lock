@@ -552,21 +552,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "thyron-desktop"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "thyron-core",
- "muda",
- "reqwest",
- "serde",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "tray-icon",
-]
-
-[[package]]
 name = "thyron-mobile"
 version = "0.1.0"
 dependencies = [

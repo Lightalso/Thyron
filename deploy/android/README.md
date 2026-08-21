@@ -1,6 +1,8 @@
-# Thyron Android 集成指南
+# Thyron Flutter Android 集成指南
 
-将 Thyron Rust 核心编译为 `.so` 动态库，通过 JNI 集成到 Android VpnService 中。
+Android 可见界面由 `apps/flutter` 提供。Flutter 通过 `com.thyron/vpn` MethodChannel 控制 Kotlin `VpnService`，后者通过 JNI 调用 Thyron Rust 核心。Flutter 不参与逐包转发。
+
+平台通道参考实现位于 `apps/flutter/platform/android/MainActivity.kt`。生成 Flutter Android runner 后，将该实现合并到 Runner，并继续按本文构建和放置 `.so` 动态库。
 
 ---
 
@@ -93,8 +95,9 @@ app/
 ├── src/main/
 │   ├── java/com/thyron/mobile/
 │   │   ├── ThyronVpnService.kt     # VpnService 实现
-│   │   ├── RustBridge.kt                # JNI 桥接
-│   │   └── MainActivity.kt              # 主界面
+│   │   └── RustBridge.kt           # JNI 桥接
+│   ├── kotlin/com/thyron/thyron/
+│   │   └── MainActivity.kt         # Flutter 平台通道
 │   ├── jniLibs/
 │   │   ├── arm64-v8a/
 │   │   │   └── libthyron_mobile.so
@@ -112,6 +115,7 @@ app/
 ```bash
 cp deploy/android/ThyronVpnService.kt app/src/main/java/com/thyron/mobile/
 cp deploy/android/RustBridge.kt app/src/main/java/com/thyron/mobile/
+cp apps/flutter/platform/android/MainActivity.kt app/src/main/kotlin/com/thyron/thyron/
 cp target/aarch64-linux-android/release/libthyron_mobile.so app/src/main/jniLibs/arm64-v8a/
 ```
 
@@ -125,11 +129,13 @@ cp target/aarch64-linux-android/release/libthyron_mobile.so app/src/main/jniLibs
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application>
         <!-- VPN Service -->
         <service
-            android:name=".ThyronVpnService"
+            android:name="com.thyron.mobile.ThyronVpnService"
             android:permission="android.permission.BIND_VPN_SERVICE"
             android:exported="false"
             android:foregroundServiceType="specialUse">
@@ -138,46 +144,14 @@ cp target/aarch64-linux-android/release/libthyron_mobile.so app/src/main/jniLibs
             </intent-filter>
         </service>
 
-        <!-- Main Activity -->
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+        <!-- Flutter create 生成的 Runner 已声明 MainActivity -->
     </application>
 </manifest>
 ```
 
-### 4. MainActivity 启动 VPN
+### 4. Flutter 平台通道
 
-```kotlin
-class MainActivity : AppCompatActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        // ... UI setup ...
-
-        findViewById<Button>(R.id.btn_start).setOnClickListener {
-            val intent = Intent(this, ThyronVpnService::class.java).apply {
-                action = ThyronVpnService.ACTION_START
-                putExtra(ThyronVpnService.EXTRA_CONTROL_URL, "http://your-server:3000")
-                putExtra(ThyronVpnService.EXTRA_RELAY_SERVER, "your-server:33478")
-                putExtra(ThyronVpnService.EXTRA_HOSTNAME, Build.MODEL)
-            }
-            startService(intent)
-        }
-
-        findViewById<Button>(R.id.btn_stop).setOnClickListener {
-            val intent = Intent(this, ThyronVpnService::class.java).apply {
-                action = ThyronVpnService.ACTION_STOP
-            }
-            startService(intent)
-        }
-    }
-}
-```
+`MainActivity.kt` 实现 `com.thyron/vpn` MethodChannel，处理 `start`、`stop` 和 `status`。`start` 会先调用 `VpnService.prepare()` 获取系统授权，再启动前台服务。共享 Dart UI 位于 `apps/flutter/lib/`。
 
 ## JNI 接口
 

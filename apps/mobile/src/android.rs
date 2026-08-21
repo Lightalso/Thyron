@@ -3,6 +3,7 @@ use std::net::SocketAddr;
 use jni::objects::{JClass, JString};
 use jni::sys::{jboolean, jbyteArray, jint, jstring};
 use jni::JNIEnv;
+use tokio::runtime::Runtime;
 
 use crate::engine;
 
@@ -14,15 +15,12 @@ const CLASS_PATH: &str = "com/thyron/mobile/RustBridge";
 // Helpers
 // ═══════════════════════════════════════════════════════════════════
 
-fn jstring_to_str<'a>(env: &'a JNIEnv, s: &'a JString) -> &'a str {
-    env.get_string(s)
-        .map(|s| {
-            let s: &str = &s;
-            // SAFETY: leak the underlying OsStr to get a &str with
-            // 'a lifetime matching JString's lifetime in the JNI call.
-            unsafe { std::mem::transmute::<&str, &'a str>(s) }
-        })
-        .unwrap_or("")
+fn runtime() -> &'static Runtime {
+    engine::RUNTIME.get_or_init(|| Runtime::new().expect("tokio runtime"))
+}
+
+fn jstring_to_string(env: &mut JNIEnv, s: &JString) -> String {
+    env.get_string(s).map(|value| value.into()).unwrap_or_default()
 }
 
 fn throw(env: &mut JNIEnv, msg: &str) {
@@ -50,9 +48,9 @@ pub extern "system" fn Java_com_thyron_mobile_RustBridge_init(
     relay_server: JString,
     hostname: JString,
 ) -> jboolean {
-    let ctl = jstring_to_str(&env, &control_url);
-    let relay = jstring_to_str(&env, &relay_server);
-    let name = jstring_to_str(&env, &hostname);
+    let ctl = jstring_to_string(&mut env, &control_url);
+    let relay = jstring_to_string(&mut env, &relay_server);
+    let name = jstring_to_string(&mut env, &hostname);
 
     let relay_addr: SocketAddr = match relay.parse() {
         Ok(a) => a,
@@ -62,7 +60,7 @@ pub extern "system" fn Java_com_thyron_mobile_RustBridge_init(
         }
     };
 
-    match engine::RUNTIME.block_on(engine::engine_init(ctl, relay_addr, name)) {
+    match runtime().block_on(engine::engine_init(&ctl, relay_addr, &name)) {
         Ok(()) => {
             tracing::info!("Android engine initialized");
             jboolean::from(true)
@@ -125,7 +123,7 @@ pub extern "system" fn Java_com_thyron_mobile_RustBridge_sendPacket(
         }
     };
 
-    match engine::RUNTIME.block_on(engine::engine_send_packet(&data)) {
+    match runtime().block_on(engine::engine_send_packet(&data)) {
         Ok(result) => match env.byte_array_from_slice(&result) {
             Ok(arr) => arr.into_raw(),
             Err(e) => {
@@ -158,7 +156,7 @@ pub extern "system" fn Java_com_thyron_mobile_RustBridge_recvPacket(
     mut env: JNIEnv,
     _class: JClass,
 ) -> jbyteArray {
-    match engine::RUNTIME.block_on(engine::engine_recv_packet()) {
+    match runtime().block_on(engine::engine_recv_packet()) {
         Ok(data) => match env.byte_array_from_slice(&data) {
             Ok(arr) => arr.into_raw(),
             Err(e) => {
@@ -181,10 +179,10 @@ pub extern "system" fn Java_com_thyron_mobile_RustBridge_recvPacket(
 ///   native String getVirtualIP();
 #[no_mangle]
 pub extern "system" fn Java_com_thyron_mobile_RustBridge_getVirtualIP(env: JNIEnv, _class: JClass) -> jstring {
-    match engine::RUNTIME.block_on(async {
+    match runtime().block_on(async {
         let guard = engine::ENGINE.lock().unwrap();
         let arc = guard.as_ref().ok_or(())?;
-        let e = tokio::runtime::Handle::current().block_on(async { arc.lock().await });
+        let e = arc.lock().await;
         Ok::<_, ()>(e.our_ip.to_string())
     }) {
         Ok(ip) => match env.new_string(&ip) {
@@ -228,7 +226,7 @@ pub extern "system" fn Java_com_thyron_mobile_RustBridge_shutdown(_env: JNIEnv, 
 /// relay sessions. Queued outbound packets are flushed automatically.
 #[no_mangle]
 pub extern "system" fn Java_com_thyron_mobile_RustBridge_reconnect(mut env: JNIEnv, _class: JClass) -> jboolean {
-    match engine::RUNTIME.block_on(engine::engine_reconnect()) {
+    match runtime().block_on(engine::engine_reconnect()) {
         Ok(()) => jboolean::from(true),
         Err(e) => {
             tracing::error!(%e, "reconnect failed");

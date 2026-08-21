@@ -28,6 +28,8 @@ import os.log
 /// int32_t thyron_send_packet(const uint8_t *packet, uint32_t len,
 ///                                  uint8_t *out, uint32_t out_len);
 /// int32_t thyron_recv_packet(uint8_t *out, uint32_t out_len);
+/// int32_t thyron_recv_packet_timeout(uint8_t *out, uint32_t out_len, uint32_t timeout_ms);
+/// int32_t thyron_reconnect(void);
 /// int32_t thyron_get_virtual_ip(char *out, uint32_t out_len);
 /// void    thyron_shutdown(void);
 /// ```
@@ -114,6 +116,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                               completionHandler: @escaping () -> Void) {
         os_log("Tunnel stopping...", log: log, type: .info)
         readLoopActive = false
+        stopNetworkMonitor()
         thyron_shutdown()
         completionHandler()
     }

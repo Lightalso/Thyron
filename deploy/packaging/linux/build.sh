@@ -7,6 +7,7 @@
 #
 # Prerequisites / 前置要求:
 #   - Rust 1.85+ (https://rustup.rs)
+#   - Flutter 3.24+ with Linux desktop support
 #   - cargo-deb: cargo install cargo-deb
 #   - cargo-rpm: cargo install cargo-generate-rpm (optional / 可选)
 #   - dpkg-dev (for DEB), rpm-build (for RPM)
@@ -24,15 +25,17 @@ STAGE="$OUTDIR/thyron-$VERSION"
 echo -e "\033[36mThyron Linux Build v$VERSION\033[0m"
 
 # 1. Build / 构建
-echo -e "\033[33m[1/5] Building Rust binaries...\033[0m"
+echo -e "\033[33m[1/5] Building Rust binaries and Flutter UI...\033[0m"
 cd "$ROOT"
 cargo build --release \
     -p thyron-control \
     -p thyron-relay \
     -p thyron-stun \
     -p thyron-daemon \
-    -p thyron-cli \
-    -p thyron-desktop
+    -p thyron-cli
+cd "$ROOT/apps/flutter"
+flutter pub get
+flutter build linux --release
 
 # 2. Stage / 暂存文件
 echo -e "\033[33m[2/5] Staging files...\033[0m"
@@ -41,6 +44,7 @@ mkdir -p "$STAGE/usr/local/bin"
 mkdir -p "$STAGE/etc/thyron"
 mkdir -p "$STAGE/lib/systemd/system"
 mkdir -p "$STAGE/usr/share/doc/thyron"
+mkdir -p "$STAGE/opt/thyron"
 mkdir -p "$STAGE/DEBIAN"
 
 cp "$OUTDIR/thyron-control"  "$STAGE/usr/local/bin/"
@@ -48,7 +52,8 @@ cp "$OUTDIR/thyron-relay"    "$STAGE/usr/local/bin/"
 cp "$OUTDIR/thyron-stun"     "$STAGE/usr/local/bin/"
 cp "$OUTDIR/thyron-daemon"   "$STAGE/usr/local/bin/"
 cp "$OUTDIR/thyron"          "$STAGE/usr/local/bin/"
-cp "$OUTDIR/thyron-desktop"  "$STAGE/usr/local/bin/" 2>/dev/null || true
+cp -a "$ROOT/apps/flutter/build/linux/x64/release/bundle/." "$STAGE/opt/thyron/"
+ln -s /opt/thyron/thyron "$STAGE/usr/local/bin/thyron-ui"
 
 cp "$ROOT/README.md" "$STAGE/usr/share/doc/thyron/"
 cp "$ROOT/LICENSE"   "$STAGE/usr/share/doc/thyron/"
@@ -67,7 +72,7 @@ Maintainer: Thyron Contributors
 Description: Simple, secure cross-platform virtual networking
  Thyron creates a virtual LAN overlay across distributed devices
  with automatic P2P hole punching, end-to-end encryption, and relay fallback.
-Depends: libc6 (>= 2.28)
+Depends: libc6 (>= 2.28), libgtk-3-0
 EOF
 
 cat > "$STAGE/DEBIAN/postinst" << 'SCRIPT'
@@ -132,6 +137,8 @@ systemctl disable thyron-daemon 2>/dev/null || true
 /usr/local/bin/thyron-stun
 /usr/local/bin/thyron-daemon
 /usr/local/bin/thyron
+/usr/local/bin/thyron-ui
+/opt/thyron
 /lib/systemd/system/thyron-daemon.service
 EOF
 

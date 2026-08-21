@@ -24,13 +24,12 @@ COPY services/stun/Cargo.toml        services/stun/
 
 COPY apps/daemon/Cargo.toml          apps/daemon/
 COPY apps/cli/Cargo.toml             apps/cli/
-COPY apps/desktop/Cargo.toml         apps/desktop/
 
 # Create dummy source for dependency pre-fetch
 RUN mkdir -p crates/core/src crates/crypto/src crates/tunnel/src \
     crates/nat/src crates/platform/src crates/relay-proto/src \
     services/control/src services/relay/src services/stun/src \
-    apps/daemon/src apps/cli/src apps/desktop/src
+    apps/daemon/src apps/cli/src
 
 RUN echo 'pub fn dummy() {}' > crates/core/src/lib.rs \
     && echo 'pub fn dummy() {}' > crates/crypto/src/lib.rs \
@@ -42,8 +41,7 @@ RUN echo 'pub fn dummy() {}' > crates/core/src/lib.rs \
     && echo 'fn main() {}' > services/relay/src/main.rs \
     && echo 'fn main() {}' > services/stun/src/main.rs \
     && echo 'fn main() {}' > apps/daemon/src/main.rs \
-    && echo 'fn main() {}' > apps/cli/src/main.rs \
-    && echo 'fn main() {}' > apps/desktop/src/main.rs
+    && echo 'fn main() {}' > apps/cli/src/main.rs
 
 # Pre-fetch and compile dependencies
 RUN cargo build --release \

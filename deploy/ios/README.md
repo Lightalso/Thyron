@@ -1,4 +1,8 @@
-# Thyron iOS 集成指南
+# Thyron Flutter iOS 集成指南
+
+iOS 可见界面由 `apps/flutter` 提供。Flutter Runner 通过 `com.thyron/vpn` MethodChannel 控制 `NETunnelProviderManager`，独立的 Packet Tunnel Extension 继续链接 Rust 静态库并处理数据包。Flutter 不运行在 Network Extension 进程中。
+
+平台通道参考实现位于 `apps/flutter/platform/ios/AppDelegate.swift`。生成 Flutter iOS runner 后，将该实现合并到 Runner，并为 `deploy/ios/PacketTunnelProvider.swift` 创建独立的 Network Extension target。
 
 将 Thyron Rust 核心编译为静态库，集成到 iOS NetworkExtension 中。
 
@@ -87,24 +91,12 @@ lipo -create \
 
 ### 3. 添加 Bridging Header
 
-`ThyronExtension-Bridging-Header.h`:
+将 `deploy/ios/thyron_mobile.h` 加入 Network Extension target，并在 `ThyronExtension-Bridging-Header.h` 中引用：
 ```c
 #ifndef Thyron_Bridging_Header_h
 #define Thyron_Bridging_Header_h
 
-int32_t thyron_init(const char *control_url,
-                          const char *stun_server,
-                          const char *relay_server,
-                          const char *hostname);
-
-int32_t thyron_send_packet(const uint8_t *packet, uint32_t len,
-                                 uint8_t *out, uint32_t out_len);
-
-int32_t thyron_recv_packet(uint8_t *out, uint32_t out_len);
-
-int32_t thyron_get_virtual_ip(char *out, uint32_t out_len);
-
-void    thyron_shutdown(void);
+#include "thyron_mobile.h"
 
 #endif
 ```

@@ -1,5 +1,6 @@
 [workspace]
 resolver = "2"
+exclude = ["apps/flutter"]
 members = [
     "crates/*",
     "apps/*",
@@ -47,8 +48,6 @@ reqwest = { version = "0.12", features = ["json"] }
 tokio-util = "0.7"
 dirs = "6"
 tracing-appender = "0.2"
-tray-icon = "0.14"
-muda = "0.13"
 jni = { version = "0.21", features = ["invocation"] }
 
 thyron-core = { path = "crates/core" }

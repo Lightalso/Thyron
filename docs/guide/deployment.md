@@ -248,17 +248,13 @@ sc.exe create ThyronDaemon binPath= "C:\Program Files\Thyron\thyron-daemon.exe -
 sc.exe start ThyronDaemon
 ```
 
-### 系统托盘
+### Flutter 客户端
 
-Windows 和 macOS 支持系统托盘图标，实时显示连接状态：
+Windows、macOS 和 Linux 安装包包含统一的 Thyron Flutter 客户端。客户端通过本机 `127.0.0.1:9823` 连接 daemon，显示连接状态、节点、诊断和配置，不直接持有 TUN 权限。
 
-```bash
-thyron-desktop &
-```
+Android 客户端通过平台通道控制前台 `VpnService`；iOS 客户端通过平台通道控制 Packet Tunnel Network Extension。移动端 VPN 服务可在 Flutter 界面被系统挂起后继续运行。
 
-- 🟢 绿色 = P2P 直连
-- 🟠 橙色 = 中继连接
-- ⚫ 灰色 = 未连接
+开发模式参见 `apps/flutter/README.md`，架构边界参见 `docs/decisions/flutter-ui-architecture.md`。
 
 ---
 

@@ -1,5 +1,6 @@
 <div align="center">
-    <img src="https://raw.githubusercontent.com/Lightalso/Thyron/9ef2204b79edf88473ce01f7f51026e6457dddf5/logo.svg" alt="logo" width="100px" />
+    <img src="https://raw.githubusercontent.com/Lightalso/Thyron/39d3a7f77448b253e2674b86046d36ad7774c071/logo.svg" alt="logo" width="100px" />
+
 
 # Thyron
 
@@ -145,9 +146,9 @@ flowchart TB
 - **数据存储**：开发和单机模式使用 SQLite，生产部署使用 PostgreSQL；
 - **数据库访问**：SQLx；
 - **可观测性**：tracing、metrics、OpenTelemetry；
-- **桌面界面**：评估 Tauri 2；
-- **移动端集成**：Rust Core + Swift/Kotlin 平台壳，评估 UniFFI 或稳定 C ABI；
-- **构建发布**：Cargo Workspace + GitHub Actions。
+- **全平台界面**：Flutter，共享 Windows、macOS、Linux、Android 和 iOS UI；
+- **平台集成**：桌面 Flutter 连接本地 daemon API，移动 Flutter 通过平台通道控制 VpnService / Network Extension；
+- **构建发布**：Cargo Workspace + Flutter Toolchain。
 
 > [!NOTE]
 > Thyron 不计划自行设计密码学原语。隧道协议和密码库必须经过许可证、安全性、跨平台能力及维护状态评估后再确定。
@@ -180,7 +181,7 @@ Thyron/
 ├── apps/
 │   ├── daemon/         # 客户端后台服务
 │   ├── cli/            # 命令行客户端
-│   ├── desktop/        # 桌面 GUI
+│   ├── flutter/        # 全平台 Flutter GUI
 │   └── mobile/         # iOS / Android 平台集成
 ├── services/
 │   ├── control/        # 控制服务
@@ -214,7 +215,7 @@ Thyron/
 
 ### M2：自托管与桌面 Beta
 
-- [ ] 桌面 GUI 和系统托盘；
+- [ ] Flutter 桌面 GUI；
 - [ ] Docker Compose 自建方案；
 - [ ] 设备审批、撤销、备份和恢复；
 - [ ] 签名安装包、升级和卸载恢复；
@@ -270,14 +271,20 @@ Thyron/
 ### 环境要求
 
 - Rust 1.85+ (https://rustup.rs)
+- Flutter 3.24+ (https://flutter.dev)
 - 系统 TUN 支持（Linux: `/dev/net/tun`, macOS: 自动, Windows: Wintun）
 - 建议使用 Docker 运行服务端组件
 
 ### 构建
 
 ```bash
-# 构建所有组件
+# 构建 Rust 后台组件
 cargo build --release
+
+# 构建 Flutter 客户端（选择当前平台）
+cd apps/flutter
+flutter pub get
+flutter build windows # 或 linux / macos / apk / ios
 
 # 运行测试
 cargo test --workspace
@@ -326,8 +333,8 @@ Thyron/
 ├── apps/             # 应用程序
 │   ├── daemon/       # 后台守护进程
 │   ├── cli/          # 命令行工具
-│   ├── desktop/      # 系统托盘应用
-│   └── mobile/       # 移动端集成（计划中）
+│   ├── flutter/      # Windows/macOS/Linux/Android/iOS 统一 UI
+│   └── mobile/       # Flutter 下层 Rust 移动隧道引擎
 ├── services/         # 服务端
 │   ├── control/      # 控制服务（设备管理、IPv4 分配）
 │   ├── relay/        # 中继服务
@@ -355,7 +362,7 @@ Thyron 欢迎以下类型的贡献：
 - Windows、macOS、Linux TUN 和路由适配；
 - iOS Network Extension 与 Android VpnService；
 - NAT Traversal、STUN、UDP Hole Punching 和 Relay；
-- Tauri、Swift、Kotlin 及跨平台 UI；
+- Flutter、Dart 及原生平台通道；
 - 文档、测试、可用性设计和安全评审。
 
 在贡献指南建立前，建议先通过 [Issues](../../issues) 提交问题或设计提案，说明：
