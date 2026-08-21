@@ -1,0 +1,22 @@
+[package]
+name = "thyron-relay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "thyron-relay"
+path = "src/main.rs"
+
+[dependencies]
+thyron-core.workspace = true
+thyron-relay-proto.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

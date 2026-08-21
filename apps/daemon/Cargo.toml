@@ -1,0 +1,34 @@
+[package]
+name = "thyron-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "thyron-daemon"
+path = "src/main.rs"
+
+[dependencies]
+thyron-core.workspace = true
+thyron-crypto.workspace = true
+thyron-tunnel.workspace = true
+thyron-nat.workspace = true
+thyron-platform.workspace = true
+thyron-relay-proto.workspace = true
+anyhow.workspace = true
+axum.workspace = true
+clap.workspace = true
+dirs.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+tracing-appender.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

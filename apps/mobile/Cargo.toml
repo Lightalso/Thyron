@@ -1,0 +1,33 @@
+[package]
+name = "thyron-mobile"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "thyron_mobile"
+crate-type = ["staticlib", "cdylib"]
+
+[dependencies]
+thyron-core.workspace = true
+thyron-crypto.workspace = true
+thyron-tunnel.workspace = true
+thyron-nat.workspace = true
+thyron-relay-proto.workspace = true
+anyhow.workspace = true
+jni.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[lints.rust]
+unsafe_code = "allow"
+missing_docs = "allow"
+[lints.clippy]
+all = "allow"
+pedantic = "allow"
+nursery = "allow"
